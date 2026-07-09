@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mojibake Fixer</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; line-height: 1.6; }
+        textarea { width: 100%; height: 100px; margin-bottom: 15px; font-size: 16px; padding: 10px; box-sizing: border-box; }
+        button { background: #007bff; color: white; border: none; padding: 10px 20px; font-size: 16px; cursor: pointer; border-radius: 4px; }
+        button:hover { background: #0056b3; }
+        .box { background: #f8f9fa; border: 1px solid #ddd; padding: 15px; border-radius: 4px; min-height: 50px; white-space: pre-wrap; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h2>🔧 Mojibake Text Fixer</h2>
+    <p>Paste your garbled text below to decode it:</p>
+    
+    <textarea id="input" placeholder="Paste Ã™Â†Ã˜Â¨Ã˜Â°Ã˜Â© here..."></textarea>
+    <button onclick="fixText()">Fix Text</button>
+
+    <h3>✅ Result:</h3>
+    <div id="output" class="box">Your fixed text will appear here...</div>
+
+    <script>
+        function decodeStep(text) {
+            // Converts corrupted Windows-1252 strings back into clean UTF-8 bytes
+            const bytes = new Uint8Array(text.length);
+            for (let i = 0; i < text.length; i++) {
+                bytes[i] = text.charCodeAt(i) & 0xff;
+            }
+            return new TextDecoder('utf-8').decode(bytes);
+        }
+
+        function fixText() {
+            let text = document.getElementById('input').value;
+            try {
+                // Try decoding once
+                let pass1 = decodeStep(text);
+                // Try decoding a second time (for double corruption like your example)
+                let pass2 = decodeStep(pass1);
+                
+                // If double decoding yields clean text, use it; otherwise fallback to pass 1
+                document.getElementById('output').innerText = pass2.match(/[A-Za-z0-9]/) && !pass2.includes('') ? pass2 : pass1;
+            } catch (e) {
+                // Fallback attempt if TextDecoder throws an error
+                try {
+                    document.getElementById('output').innerText = decodeStep(text);
+                } catch (err) {
+                    document.getElementById('output').innerText = "Error: Could not decode this specific format.";
+                }
+            }
+        }
+    </script>
+
+</body>
+</html>
